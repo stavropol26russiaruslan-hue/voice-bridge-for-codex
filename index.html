@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voice Bridge for Codex</title>
+<style>body{font:18px system-ui;max-width:760px;margin:40px auto;padding:16px}textarea{width:100%;min-height:140px}button,select{font:inherit;margin:6px;padding:8px}</style>
+<h1>Voice Bridge for Codex</h1><p>Dictate a prompt, copy it into Codex, then paste its response below to hear it. No automatic command execution.</p>
+<label>Language <select id="lang"><option value="ru-RU">Русский</option><option value="en-US">English</option></select></label>
+<p><button id="record">Dictate</button><button id="stop">Stop recording</button></p><p id="status" role="status"></p>
+<label for="prompt">Prompt</label><textarea id="prompt"></textarea><button id="copy">Copy prompt</button>
+<p><label for="reply">Codex response</label></p><textarea id="reply"></textarea><button id="speak">Read aloud</button><button id="quiet">Stop speech</button>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const status=t=>el("status").textContent=t;
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null;
+el("record").onclick=()=>{if(!Recognition){status("Speech recognition unavailable; type your prompt instead.");return;}if(recognition)return;const r=new Recognition();recognition=r;r.lang=el("lang").value;r.interimResults=false;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)el("prompt").value+=(el("prompt").value?" ":"")+e.results[i][0].transcript;};r.onerror=e=>status("Recognition error: "+e.error);r.onend=()=>{recognition=null;};try{r.start();status("Listening…");}catch(e){recognition=null;status(e.message);}};
+el("stop").onclick=()=>{if(recognition)recognition.stop();};
+el("copy").onclick=async()=>{try{await navigator.clipboard.writeText(el("prompt").value);status("Copied.");}catch(e){el("prompt").select();status("Use Ctrl+C to copy.");}};
+el("speak").onclick=()=>{if(!window.speechSynthesis){status("Speech synthesis unavailable.");return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(el("reply").value);u.lang=el("lang").value;speechSynthesis.speak(u);};
+el("quiet").onclick=()=>{if(window.speechSynthesis)speechSynthesis.cancel();};
+</script></html>
